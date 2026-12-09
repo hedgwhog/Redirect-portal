@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Refactor</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;500;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --black: #111;
+      --white: #fff;
+      --pink: #C11C84;
+      --rust: #C8553D;
+      --soft: rgba(255, 255, 255, 0.6);
+      --smooth: cubic-bezier(0.77, 0, 0.175, 1);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      min-height: 100svh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: clamp(28px, 6vh, 56px) 40px;
+      background: var(--black);
+      color: var(--white);
+      font-family: "Futura", "Century Gothic", system-ui, sans-serif;
+      font-weight: 300;
+      line-height: 1.6;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a { 
+      color: inherit; 
+      text-decoration: none; 
+    }
+
+    .wipe { 
+      position: fixed; 
+      inset: 0; 
+      z-index: 100; 
+      pointer-events: none; 
+    }
+
+    .wipe span {
+      position: absolute;
+      inset: 0;
+      transform-origin: right;
+      animation: wipe 0.6s var(--smooth) forwards;
+    }
+    .wipe span:nth-child(1) { background: var(--white); animation-delay: 0.24s; z-index: 1; }
+    .wipe span:nth-child(2) { background: var(--pink);  animation-delay: 0.1s; z-index: 2; }
+    .wipe span:nth-child(3) { background: var(--black); animation-delay: 0s; z-index: 3; }
+    @keyframes wipe { to { transform: scaleX(0); } }
+
+    .stage {
+      width: 100%;
+      max-width: 1120px;
+      display: grid;
+      grid-template-columns: repeat(12, 1fr);
+      grid-template-rows: auto 1fr;
+      column-gap: 24px;
+    }
+
+    .tile--new { 
+      grid-column: 1 / 8;  
+      grid-row: 1 / 3; 
+      align-self: start; 
+    }
+
+    .intro { 
+      grid-column: 9 / 13; 
+      grid-row: 1; 
+      align-self: start; 
+    }
+
+    .tile--old { 
+      grid-column: 9 / 13; 
+      grid-row: 2;
+      align-self: start; 
+      margin-top: clamp(32px, 9vh, 90px); 
+    }
+
+    .intro { 
+      position: relative; 
+      text-align: right; 
+      padding-bottom: 22px; 
+    }
+
+    .intro::after {
+      content: '';
+      position: absolute;
+      right: -40vw;
+      bottom: 0;
+      width: calc(40vw + 100%);
+      height: 2px;
+      background: var(--white);
+      transform-origin: right;
+      transform: scaleX(0);
+      animation: draw 1s var(--smooth) 1s forwards;
+    }
+
+    @keyframes draw { to { transform: scaleX(1); } }
+
+    h1 {
+      margin: 0 0 10px;
+      font-size: clamp(1.3rem, 2.4vw, 1.8rem);
+      font-weight: 300;
+      letter-spacing: 6px;
+      text-transform: uppercase;
+    }
+    .lead { 
+      font-size: 0.9rem; 
+      color: var(--soft); 
+    }
+
+    .tile { 
+      position: relative;
+      display: block; 
+    }
+
+    .tile-panel { 
+      position: relative; 
+      overflow: hidden; 
+      container-type: inline-size; 
+    }
+
+    .tile--new .tile-panel { 
+      height: clamp(180px, 42vh, 400px); 
+    }
+
+    .tile--old .tile-panel { 
+      height: clamp(130px, 26vh, 250px); 
+    }
+
+    .tile-bg {
+      position: absolute;
+      inset: 0;
+      transition: transform .8s var(--smooth);
+    }
+    .tile:hover .tile-bg,
+    .tile:focus-visible .tile-bg { transform: scale(1.07); }
+    .tile--new .tile-bg { background: var(--pink); }
+    .tile--old .tile-bg { background: var(--rust); }
+
+    .tile-word {
+      position: absolute;
+      bottom: -0.18em;
+      font-weight: 700;
+      line-height: 1;
+      letter-spacing: -0.03em;
+      text-transform: uppercase;
+      color: transparent;
+      pointer-events: none;
+      z-index: 2;
+      transition: transform 0.8s var(--smooth);
+    }
+
+    .tile--new .tile-word {
+      right: 0.08em;
+      font-size: 21cqw;
+      -webkit-text-stroke: 2px rgba(255,255,255,.85);
+    }
+
+    .tile--old .tile-word {
+      left: 0.08em;
+      font-size: 15cqw;
+      -webkit-text-stroke: 2px rgba(255,255,255,.75);
+    }
+
+    .tile--new:hover .tile-word { 
+      transform: translateX(-14px); 
+    }
+
+    .tile--old:hover .tile-word { 
+      transform: translateX(14px); 
+    }
+
+    .badge {
+      position: absolute;
+      z-index: 2;
+      top: 18px;
+      left: 20px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 10px;
+      font-weight: 500;
+      letter-spacing: 4px;
+      text-transform: uppercase;
+    }
+
+    .badge::before {
+      content: '';
+      width: 18px;
+      height: 2px;
+      background: var(--white);
+      transition: width 0.6s var(--smooth);
+    }
+
+    .tile:hover .badge::before { 
+      width: 34px; 
+    }
+
+    .tile-meta { 
+      margin-top: 16px; 
+    }
+
+    .tile--old .tile-meta { 
+      text-align: right; 
+    }
+
+    .tile-title {
+      position: relative;
+      display: inline-block;
+      padding-bottom: 10px;
+      font-size: clamp(1rem, 1.6vw, 1.2rem);
+      letter-spacing: 4px;
+      text-transform: uppercase;
+    }
+
+    .tile-title::after {
+      content: '';
+      position: absolute;
+      bottom: 0;
+      width: 20px;
+      height: 5px;
+      transition: width 0.7s var(--smooth);
+    }
+
+    .tile--new .tile-title::after { 
+      left: 0;
+      background: var(--pink); 
+    }
+
+    .tile--old .tile-title::after { 
+      right: 0; 
+      background: var(--rust); 
+    }
+
+    .tile:hover .tile-title::after, .tile:focus-visible .tile-title::after { 
+      width: 100%; 
+    }
+
+    .tile-sub {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-top: 8px;
+      font-size: .85rem;
+      color: var(--soft);
+    }
+
+    .tile--old .tile-sub { 
+      justify-content: flex-end; 
+    }
+
+    .tile-sub i {
+      position: relative;
+      display: inline-block;
+      width: 26px;
+      height: 1px;
+      background: var(--white);
+      transition: width 0.5s var(--smooth);
+    }
+
+    .tile-sub i::after {
+      content: '';
+      position: absolute;
+      right: 0;
+      top: -3px;
+      width: 7px;
+      height: 7px;
+      border-top: 1px solid var(--white);
+      border-right: 1px solid var(--white);
+      transform: rotate(45deg);
+    }
+
+    .tile:hover .tile-sub i { 
+      width: 52px; 
+    }
+
+    .tile:focus-visible { 
+      outline: none; 
+    }
+
+    .tile:focus-visible .tile-panel { 
+      outline: 2px solid var(--white); outline-offset: 4px; 
+    }
+
+    .reveal { 
+      opacity: 0; 
+      animation: reveal 1s var(--smooth) forwards; 
+    }
+
+    .from-left  { --x: -70px; }
+    .from-right { --x: 70px; }
+
+    @keyframes reveal {
+      from { opacity: 0; transform: translateX(var(--x, 0)); }
+      to   { opacity: 1; transform: none; }
+    }
+
+    .d1 { animation-delay: 0.65s; }
+    .d2 { animation-delay: 0.85s; }
+    .d3 { animation-delay: 1.05s; }
+
+    .tile-panel .curtain {
+      position: absolute;
+      inset: 0;
+      z-index: 3;
+      transform-origin: right;
+      animation: wipe .7s var(--smooth) forwards;
+    }
+    .tile--new .curtain { 
+      background: var(--white); 
+      animation-delay: 1.15s; 
+    }
+
+    .tile--old .curtain { 
+      background: var(--rust);  
+      animation-delay: 1.35s; 
+      transform-origin: left; 
+    }
+
+    @media (max-width: 760px) {
+      body { 
+        padding: 32px 22px; 
+      }
+
+      .stage { 
+        display: flex; 
+        flex-direction: column; 
+        gap: 28px; 
+      }
+
+      .stage > * { 
+        align-self: stretch; 
+      }
+
+      .intro { 
+        order: -1; 
+        padding-bottom: 16px; 
+      }
+
+      .tile--new { 
+        margin-right: 12%; 
+      }
+
+      .tile--old { 
+        margin: 0 0 0 18%; 
+      }
+
+      .tile--new .tile-panel { 
+        height: clamp(110px, 20vh, 170px); 
+      }
+
+      .tile--old .tile-panel { 
+        height: clamp(90px, 15vh, 130px); 
+      }
+
+      .tile-meta { 
+        margin-top: 10px; 
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .wipe, .curtain { 
+        display: none; 
+      }
+
+      .reveal { 
+        animation: none; 
+        opacity: 1; 
+      }
+
+      .intro::after { 
+        animation: none; 
+        transform: none; 
+      }
+
+      *, *::before, *::after { 
+        transition: none !important; 
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="wipe" aria-hidden="true"><span></span><span></span><span></span></div>
+  <main class="stage">
+    <a class="tile tile--new reveal from-left d2" href="https://safelab.hedgwhog.com/">
+      <div class="tile-panel">
+        <div class="tile-bg"></div>
+        <span class="badge">Recommended</span>
+        <span class="tile-word" aria-hidden="true">Safelab</span>
+        <span class="curtain" aria-hidden="true"></span>
+      </div>
+      <div class="tile-meta">
+        <span class="tile-title">Safelab</span>
+        <span class="tile-sub">The recommended website to check out!<i></i></span>
+      </div>
+    </a>
+
+    <header class="intro reveal from-right d1">
+      <h1>A new place to call home</h1>
+      <p class="lead">Safelab is the new landing page. It has the content of Archive / The Library + a lot of new additions.<br><br>But feel free to check out the older site below.</p>
+    </header>
+
+    <a class="tile tile--old reveal from-right d3" href="https://undercurrent.hedgwhog.com/">
+      <div class="tile-panel">
+        <div class="tile-bg"></div>
+        <span class="tile-word" aria-hidden="true">Archive / <br>The Library</span>
+        <span class="curtain" aria-hidden="true"></span>
+      </div>
+      <div class="tile-meta">
+        <span class="tile-title">The Library</span>
+        <span class="tile-sub">Not recommended, but Old & Gold.<i></i></span>
+      </div>
+    </a>
+  </main>
+</body>
+</html>
